@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://127.0.0.1:3000>. The sample buttons use only `.example.test` identities. To persist a local database, create `.data/` and set `DB_PATH=.data/demo.sqlite`. The app rejects database paths outside `.data/` and rejects non-loopback `HOST` values.
+Open <http://127.0.0.1:3000>. The demo generates reserved example identities. To persist a local database, set `DB_PATH=.data/business-automation-lab.sqlite`; the app creates `.data/` and rejects absolute, nested, traversing, linked, or symlinked storage paths.
 
 ## Workflows
 
@@ -24,7 +24,7 @@ Open <http://127.0.0.1:3000>. The sample buttons use only `.example.test` identi
 | Lead management | Strict Zod validation, explainable budget/message/service scoring, event deduplication, idempotent local CRM and notification writes |
 | Meeting assistant | Deterministic fixture output, schema-validated summary, agenda and actions; simulated Google Calendar, Notion and Gmail |
 | Customer support | Intent/priority routing, fictional knowledge base, grounded answer, escalation when no source supports an answer |
-| Failure recovery | Controllable success, network, 429, 500 and invalid-payload scenarios; bounded retry count, dead-letter inspection and controlled replay |
+| Failure recovery | Executable local mock service, success/network/429/500/invalid-payload scenarios, configurable bounded retry/backoff and Retry-After, dead-letter inspection and original-input replay |
 
 See [architecture and API](docs/architecture.md), [n8n imports](n8n/README.md), [Make.com guide](make/README.md), and [case study](docs/case-study.md).
 
@@ -32,9 +32,10 @@ See [architecture and API](docs/architecture.md), [n8n imports](n8n/README.md), 
 
 - `GET /api/health`
 - `POST /api/leads`, `/api/meetings`, `/api/support`
-- `POST /api/failures` with `{ "scenario": "429" }`
+- `POST /api/failures` with `{ "failureId": "failure-demo-0001", "scenario": "429" }`
 - `GET /api/events`, `/api/crm`, `/api/notices`, `/api/tickets`, `/api/failed_jobs`
-- `POST /api/replay/:id` for a failed synthetic job
+- `GET /api/events/:id` for an execution and replay audit detail
+- `POST /api/replay/:scopedEventId` for an original retryable synthetic workflow
 
 API and UI payloads are synthetic. Malformed JSON and invalid inputs produce error responses and execution records. No outbound requests are made by the server.
 
@@ -54,12 +55,15 @@ CI runs the same checks with Node 22. The screenshot below was captured from the
 
 ![Local synthetic lead workflow dashboard](screenshots/dashboard.png)
 
+[Mobile dashboard screenshot](screenshots/dashboard-mobile.png)
+
 ## Safety boundary and limitations
 
 - Loopback-only HTTP listener; dedicated synthetic SQLite schema; in-memory by default.
-- No credentials, public webhooks, real customers, messages, CRM writes, paid AI calls, production endpoints, or business service connections.
-- Retry backoff is represented by deterministic attempt history with zero wait to keep runs and tests controllable.
-- Replay marks the failed job recovered through a successful local mock event; it does not invoke an external system.
+- Host and mutation Origin checks, bounded JSON payload, bounded field schemas, reserved email domains, redacted execution history, and loopback-only database storage.
+- No credentials, public service endpoints, external messages, external CRM writes, paid AI calls, or business service connections.
+- Retry delays execute against local mocks; sleep and clock are injectable for deterministic tests.
+- Replay reruns stored validated workflow input and records replay audit rows. Database side effects stay idempotent.
 - n8n and Make.com files are authored examples and documentation. They have not been imported or executed in either platform.
 - Future real integrations require an explicit, separately secured deployment and provider configuration; this repository does not implement them.
 

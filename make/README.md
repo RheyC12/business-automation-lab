@@ -1,6 +1,6 @@
 # Make.com equivalent (design guide)
 
-This mapping is documentation only; no Make scenario has been created or run. Use generated `.test` identities and a disposable local mock reachable only from a safe local setup. Never paste credentials or production webhook URLs into this repo.
+This mapping is documentation only; no Make scenario has been created or run. Make.com cloud scenarios cannot directly reach an ordinary `127.0.0.1` endpoint on a developer machine. Do not expose this portfolio API publicly or add a tunnel for this example. Only a separately disposable local/on-prem runner with a verified route to the loopback app could exercise the mock endpoint. No Make account is connected.
 
 | Order | Make module | Configuration |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ This mapping is documentation only; no Make scenario has been created or run. Us
 | 3 | Tools → Set variable | Explainable budget + message detail + automation service points |
 | 4 | Data store → Check existence | Key on submissionId; route repeated keys to a dedupe response |
 | 5 | Router | High ≥70, medium ≥50, otherwise low; preserve score reason |
-| 6 | HTTP → Make a request (local mock) | Optional local-only destination configured at run time; no URL stored here |
+| 6 | HTTP → Make a request (local mock) | Only for an isolated local runner that can reach the app; cloud-hosted Make cannot call ordinary localhost. No URL stored here |
 | 7 | Data store → Add/replace a record | Store synthetic CRM result using submissionId key |
 | 8 | Error handler → Break / Resume | Bounded retries for transient errors; dead-letter permanent failures |
 

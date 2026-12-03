@@ -1,1 +1,37 @@
-{"name":"Portfolio Lead Intake (Synthetic)","nodes":[{"parameters":{"httpMethod":"POST","path":"synthetic-lead-demo","responseMode":"lastNode"},"name":"Synthetic Webhook","type":"n8n-nodes-base.webhook","typeVersion":2,"position":[200,200],"webhookId":""},{"parameters":{"jsCode":"const x=$input.first().json.body ?? $input.first().json; if (!x.submissionId || !x.name || !x.company || !String(x.email||'').endsWith('.test') || !x.service || !x.budget || !x.message) throw new Error('Invalid synthetic lead'); const budget={'under-5k':10,'5k-20k':20,'20k-50k':30,'50k-plus':40}[x.budget] ?? 0; return [{json:{...x,score:budget+(String(x.message).length>=120?20:10)+(String(x.service).toLowerCase().includes('automation')?20:10),simulated:true}}];"},"name":"Validate and score","type":"n8n-nodes-base.code","typeVersion":2,"position":[440,200]},{"parameters":{"method":"POST","sendBody":true,"specifyBody":"json","jsonBody":"={{ JSON.stringify($json) }}","options":{}},"name":"Local mock service (configure locally)","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"position":[680,200]}],"connections":{"Synthetic Webhook":{"main":[[{"node":"Validate and score","type":"main","index":0}]]},"Validate and score":{"main":[[{"node":"Local mock service (configure locally)","type":"main","index":0}]]}},"active":false,"settings":{"executionOrder":"v1"},"versionId":"","meta":{"templateCredsSetupCompleted":false},"tags":[]}
+{
+  "name": "Portfolio Lead Intake (Synthetic)",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "synthetic-lead-demo", "responseMode": "lastNode" },
+      "name": "Synthetic Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 200],
+      "webhookId": ""
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $input.first().json.body ?? $input.first().json;\nconst lead = { submissionId: String(source.submissionId ?? '').trim(), name: String(source.name ?? '').trim(), company: String(source.company ?? '').trim(), email: String(source.email ?? '').trim().toLowerCase(), service: String(source.service ?? '').trim(), budget: String(source.budget ?? '').trim(), message: String(source.message ?? '').trim() };\nconst reserved = /@(?:[a-z0-9-]+\\.)*(?:test|example|invalid|example\\.com|example\\.net|example\\.org)$/i;\nconst limits = { submissionId: 80, name: 80, company: 100, email: 254, service: 120, message: 2000 };\nfor (const [key, max] of Object.entries(limits)) if (!lead[key] || lead[key].length > max) throw new Error(`Invalid ${key}`);\nif (!/^[a-zA-Z0-9_-]{8,80}$/.test(lead.submissionId) || !reserved.test(lead.email)) throw new Error('Use a valid synthetic id and reserved example email');\nif (!['under-5k','5k-20k','20k-50k','50k-plus'].includes(lead.budget)) throw new Error('Invalid budget');\nif (lead.name.length < 2 || lead.company.length < 2 || lead.service.length < 2 || lead.message.length < 10) throw new Error('Lead fields are too short');\nreturn [{ json: lead }];"
+      },
+      "name": "Validate and normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 200]
+    },
+    {
+      "parameters": { "method": "POST", "sendBody": true, "specifyBody": "json", "jsonBody": "={{ $json }}", "options": {} },
+      "name": "Local API (configure endpoint after import)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 200]
+    }
+  ],
+  "connections": {
+    "Synthetic Webhook": { "main": [[{ "node": "Validate and normalize", "type": "main", "index": 0 }]] },
+    "Validate and normalize": { "main": [[{ "node": "Local API (configure endpoint after import)", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": []
+}
