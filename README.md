@@ -65,4 +65,4 @@ CI runs the same checks with Node 22. The screenshot below was captured from the
 
 ## Publication status
 
-Implementation is on `feature/portfolio-demo` pending CI and review. Do not merge or deploy based only on local checks. No license is granted by this repository.
+Implementation is on `feature/portfolio-demo` with local verification and GitHub Actions passing; the pull request is open for review. No license is granted by this repository.

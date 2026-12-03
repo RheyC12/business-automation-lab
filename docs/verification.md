@@ -19,4 +19,4 @@ Unit tests cover schema rejection, duplicate delivery, concurrent duplicate hand
 
 The Playwright browser download was unavailable because of a local TLS certificate-chain error; browser integration ran successfully against the installed Microsoft Edge executable. CI installs its own Chromium. n8n and Make.com were not imported or executed.
 
-GitHub Actions result: pending branch push and CI execution.
+GitHub Actions passed on the feature branch and pull request: [push run](https://github.com/RheyC12/business-automation-lab/actions/runs/47091960439) and [pull request run](https://github.com/RheyC12/business-automation-lab/actions/runs/47091970191). An earlier run caught an invalid test-file character after a Windows text edit; the source was rewritten cleanly and both current runs passed all steps.
