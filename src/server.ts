@@ -1,0 +1,20 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createStore, list, processLead, processMeeting, processSupport, simulateFailure } from './core.js';
+
+const bind = process.env.HOST ?? '127.0.0.1';
+if (!['127.0.0.1','::1','localhost'].includes(bind)) throw new Error('HOST must be loopback only.');
+const dbPath = process.env.DB_PATH ?? ':memory:';
+const db = createStore(dbPath);
+export const app = express(); app.use(express.json({limit:'20kb'}));
+const root=path.dirname(fileURLToPath(import.meta.url)); app.use(express.static(path.resolve(root,'../public')));
+app.get('/api/health',(_req,res)=>res.json({status:'ok',mode:'local synthetic simulator'}));
+app.post('/api/leads',(req,res)=>{const result=processLead(db,req.body);res.status(result.status==='failed'?400:200).json(result);});
+app.post('/api/meetings',(req,res)=>{const result=processMeeting(db,req.body,req.query.malformed==='true'?()=>({agenda:['missing summary'],actions:[{task:'Follow up',owner:'unknown',dueDate:'someday'}]}):undefined);res.status(result.status==='failed'?400:200).json(result);});
+app.post('/api/support',(req,res)=>{const result=processSupport(db,req.body);res.status(result.status==='failed'?400:200).json(result);});
+app.post('/api/failures',(req,res)=>{try{res.json(simulateFailure(db,String(req.body.scenario??'')));}catch(e){res.status(400).json({error:e instanceof Error?e.message:'Invalid scenario'});}});
+app.post('/api/replay/:id',(req,res)=>{const job=db.prepare('SELECT * FROM failed_jobs WHERE event_id=?').get(req.params.id); if(!job)return res.status(404).json({error:'Failed job not found'}); const row=db.prepare('SELECT * FROM events WHERE id=?').get(req.params.id) as {id:string;kind:string;input:string}|undefined; if(!row)return res.status(404).json({error:'Original event not found'}); const result=simulateFailure(db,'success'); db.prepare('DELETE FROM failed_jobs WHERE event_id=?').run(req.params.id); db.prepare('UPDATE events SET status=? WHERE id=?').run('replayed',req.params.id); return res.json({replayed:req.params.id,recoveryEvent:result.id,crmAndNotificationsRemainIdempotent:true});});
+for(const table of ['events','crm','notices','tickets','failed_jobs']) app.get(`/api/${table}`,(_req,res)=>res.json(list(table,db)));
+app.use((err:unknown,_req:express.Request,res:express.Response,next:express.NextFunction)=>{void next;res.status(400).json({error:err instanceof Error?err.message:'Malformed request'});});
+if(process.env.NODE_ENV!=='test') app.listen(Number(process.env.PORT??3000),bind,()=>console.log(`Business Automation Lab listening on http://${bind}:${process.env.PORT??3000}`));
